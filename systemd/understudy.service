@@ -1,15 +1,15 @@
 # User service: keeps the presence while your graphical session runs.
-#   cp systemd/custom-presence.service ~/.config/systemd/user/
+#   cp systemd/understudy.service ~/.config/systemd/user/
 #   (set DISCORD_CLIENT_ID and the profile path below)
-#   systemctl --user daemon-reload && systemctl --user start custom-presence
-# Stop it (and clear the presence): systemctl --user stop custom-presence
+#   systemctl --user daemon-reload && systemctl --user start understudy
+# Stop it (and clear the presence): systemctl --user stop understudy
 [Unit]
-Description=Custom Discord Rich Presence
+Description=Discord stand-in presence
 After=graphical-session.target
 
 [Service]
 Environment=DISCORD_CLIENT_ID=
-WorkingDirectory=%h/Documents/Projects/custom-presence
+WorkingDirectory=%h/Documents/Projects/understudy
 ExecStart=/usr/bin/bun src/main.ts profiles/valorant.json
 Restart=on-failure
 RestartSec=15

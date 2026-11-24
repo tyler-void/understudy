@@ -30,7 +30,7 @@ test("a profile becomes a Playing activity; empty fields are left out", () => {
     details: "Competitive",
     state: "In match",
     timestamps: { start: 1000 },
-    party: { id: "custom-presence", size: [1, 5] },
+    party: { id: "understudy", size: [1, 5] },
   });
   expect(toActivity({})).toEqual({ type: 0, instance: false });
   expect(toActivity({ largeImage: "https://img.example/a.png", buttons: [{ label: "a", url: "https://a" }, { label: "b", url: "https://b" }, { label: "c", url: "https://c" }] })).toMatchObject({

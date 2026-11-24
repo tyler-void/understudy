@@ -1,6 +1,6 @@
-# custom-presence
+# understudy
 
-Shows a custom "Playing …" activity on your Discord profile from a small JSON profile, through the Discord desktop app's local RPC socket. Made to test bots that react to presence, such as daily-drip's match recaps, without playing.
+An understudy plays the part while the lead is away. This one shows a "Playing …" activity on your Discord profile while you're not playing, from a small JSON profile, through the Discord desktop app's local RPC socket. Made to test bots that react to presence, such as [daily-drip](https://github.com/tyler-void/daily-drip)'s match recaps, without launching the game.
 
 It must run on the same computer as the Discord desktop app: Discord only accepts Rich Presence from local programs. A server can't set your status (that would need your own login token, which breaks Discord's terms).
 
@@ -15,7 +15,7 @@ It must run on the same computer as the Discord desktop app: Discord only accept
 
    The activity stays while this runs; Ctrl+C clears it. If Discord restarts, it reconnects.
 
-To keep it running in the background, see `systemd/custom-presence.service`.
+To keep it running in the background, see `systemd/understudy.service`.
 
 ## Profile
 
@@ -34,3 +34,7 @@ Keep profiles with your own IDs as `profiles/*.local.json`; they're gitignored.
 ## Development
 
 `bun test`, `bun run typecheck`.
+
+## License
+
+[MIT](./LICENSE)

@@ -1,4 +1,4 @@
-// custom-presence: show a Rich Presence activity on your Discord profile from a JSON profile.
+// understudy: show a Rich Presence activity on your Discord profile from a JSON profile.
 //
 //   bun src/main.ts profiles/valorant.json
 //
@@ -40,7 +40,7 @@ export function toActivity(p: Profile, startedAt = Date.now()): Record<string, u
   if (p.smallImage) assets.small_image = p.smallImage;
   if (p.smallText) assets.small_text = p.smallText;
   if (Object.keys(assets).length > 0) activity.assets = assets;
-  if (p.party) activity.party = { id: "custom-presence", size: p.party };
+  if (p.party) activity.party = { id: "understudy", size: p.party };
   if (p.buttons?.length) activity.buttons = p.buttons.slice(0, 2);
   return activity;
 }
