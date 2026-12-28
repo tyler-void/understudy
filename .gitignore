@@ -1,3 +1,8 @@
 node_modules/
 # Local profiles with your own application ID
 profiles/*.local.json
+dist/
+data/
+sdk/
+config/
+.env
