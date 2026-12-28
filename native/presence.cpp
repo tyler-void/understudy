@@ -36,7 +36,6 @@ int main() {
     discordpp::Activity a;
     const std::string type = get("type").value_or("playing");
     a.SetType(type == "listening" ? discordpp::ActivityTypes::Listening : type == "watching" ? discordpp::ActivityTypes::Watching : type == "competing" ? discordpp::ActivityTypes::Competing : discordpp::ActivityTypes::Playing);
-    if (auto n = get("name")) a.SetName(*n);
     a.SetDetails(get("details"));
     a.SetState(get("state"));
     if (get("largeImage") || get("smallImage")) {

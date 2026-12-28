@@ -9,6 +9,7 @@ services:
     image: understudy:local
     container_name: understudy
     restart: unless-stopped
+    init: true
     environment:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID in .env}
     volumes:

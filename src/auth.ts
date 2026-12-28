@@ -43,7 +43,8 @@ export async function signIn(clientId: string, show: (code: string, url: string)
   const end = Date.now() + Number(expires_in ?? 300) * 1000;
   while (Date.now() < end) {
     await sleep(wait);
-    const a = await post(f, "/token", { grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: String(device_code), client_id: clientId });
+    const a = await post(f, "/token", { grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: String(device_code), client_id: clientId }).catch(() => null);
+    if (!a || a.status >= 500) continue; // the code still stands: keep asking
     if (a.status === 200) return tokensFrom(a.body, Date.now());
     if (a.body.error === "slow_down") wait += 5000;
     else if (a.body.error !== "authorization_pending") throw new Error(`the sign-in didn't finish: ${why(a)}`);
