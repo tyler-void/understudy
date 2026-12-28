@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isOld, load, renew, save, signIn, SignInNeeded } from "../src/auth.ts";
 import { createKeeper } from "../src/keeper.ts";
-import { cardAt, linesFor, parseStatus } from "../src/server.ts";
+import { cardAt, linesFile, linesFor, parseStatus } from "../src/server.ts";
 
 let dir: string;
 beforeEach(async () => void (dir = await mkdtemp(join(tmpdir(), "understudy-"))));
@@ -57,6 +57,12 @@ test("the status file: checked, never faster than Discord allows, and texts stay
   expect(linesFor(undefined, 5)).toEqual(["clear"]);
   expect(linesFor({ details: "a\nclear\tb", start: "now" }, 5)).toEqual(["set\tdetails\ta clear b", "set\tstart\t5", "apply"]);
   expect(linesFor({ state: "ế".repeat(200) }, 5)[0]).toHaveLength(10 + 128);
+});
+
+test("a lines file is a .txt beside the status file, nothing else: never the kept sign-in", () => {
+  expect([linesFile("grass.txt"), linesFile(undefined)]).toEqual(["grass.txt", null]);
+  for (const bad of ["../data/tokens.json", "/app/data/tokens.json", "tokens.json", "../x.txt", "a/b.txt", ".txt", 5, null]) expect(() => linesFile(bad)).toThrow();
+  expect(() => parseStatus('{"lines":"../data/tokens.json"}', "secret")).toThrow();
 });
 
 test("lines from a file, in a mixed order: each once a round, the same after a restart, another order next round", () => {

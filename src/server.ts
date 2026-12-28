@@ -32,9 +32,17 @@ export interface Status {
 }
 const FIELDS = ["type", "details", "state", "largeImage", "largeText", "smallImage", "smallText", "start"] as const;
 
+/** The file named by "lines", or null. Only a .txt right beside the status file: what's in it is shown to the world. */
+export function linesFile(name: unknown): string | null {
+  if (name === undefined) return null;
+  if (typeof name !== "string" || !/^[\w-][\w .-]*\.txt$/.test(name)) throw new Error('"lines" must be the name of a .txt file beside this one');
+  return name;
+}
+
 /** `lines` is the text of the file named by "lines", when there is one. */
 export function parseStatus(text: string, lines: string | null = null): Status {
   const raw = JSON.parse(text) as { every?: unknown; show?: unknown; random?: unknown; lines?: unknown };
+  linesFile(raw.lines);
   const show = raw.lines === undefined ? raw.show : (lines ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((details) => ({ details }));
   if (!Array.isArray(show)) throw new Error('"show" must be a list');
   const every = Math.max(15, Number(raw.every ?? 30)); // Discord takes about one update every 15 s
@@ -125,8 +133,8 @@ async function main(): Promise<void> {
     let lines: string | null = null;
     try {
       text = await readFile(file, "utf8");
-      const name = (JSON.parse(text) as { lines?: unknown }).lines;
-      if (typeof name === "string") lines = await readFile(join(dirname(file), name), "utf8");
+      const name = linesFile((JSON.parse(text) as { lines?: unknown }).lines);
+      if (name) lines = await readFile(join(dirname(file), name), "utf8");
       if (`${text}\n${lines}` === seen) return;
       status = parseStatus(text, lines);
       seen = `${text}\n${lines}`;
@@ -166,7 +174,7 @@ async function main(): Promise<void> {
   });
   keeper = k;
   tell(`app\t${clientId}`);
-  await k.start();
+  void k.start(); // not waited for: it may need a new sign-in, and a stop should be heard meanwhile
   setInterval(() => void read().then(show), 15_000);
   setInterval(() => void k.check(), 3_600_000);
 
