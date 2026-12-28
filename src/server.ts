@@ -4,7 +4,8 @@
 //
 // The first time, it prints a code to enter at discord.com/activate. The file is read again when it
 // changes: {"every": 30, "show": [{"details": "...", "state": "..."}]}. An empty "show" shows nothing.
-// {"every": 3600, "random": true, "lines": "lines.txt"} shows the lines of a text file beside it.
+// {"every": 3600, "random": true, "lines": "lines.txt"} shows the lines of a text file beside it;
+// what's in "card" (an image, say) goes with every line.
 //   DATA_DIR   where the sign-in is kept (default data)
 
 import { readFile } from "node:fs/promises";
@@ -41,9 +42,10 @@ export function linesFile(name: unknown): string | null {
 
 /** `lines` is the text of the file named by "lines", when there is one. */
 export function parseStatus(text: string, lines: string | null = null): Status {
-  const raw = JSON.parse(text) as { every?: unknown; show?: unknown; random?: unknown; lines?: unknown };
+  const raw = JSON.parse(text) as { every?: unknown; show?: unknown; random?: unknown; lines?: unknown; card?: unknown };
   linesFile(raw.lines);
-  const show = raw.lines === undefined ? raw.show : (lines ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((details) => ({ details }));
+  if (raw.card !== undefined && (typeof raw.card !== "object" || raw.card === null || Array.isArray(raw.card))) throw new Error('"card" must be a card');
+  const show = raw.lines === undefined ? raw.show : (lines ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((details) => ({ ...(raw.card as Card | undefined), details }));
   if (!Array.isArray(show)) throw new Error('"show" must be a list');
   const every = Math.max(15, Number(raw.every ?? 30)); // Discord takes about one update every 15 s
   if (!Number.isFinite(every)) throw new Error('"every" must be a number of seconds');

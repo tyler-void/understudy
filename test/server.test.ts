@@ -68,6 +68,8 @@ test("a lines file is a .txt beside the status file, nothing else: never the kep
 test("lines from a file, in a mixed order: each once a round, the same after a restart, another order next round", () => {
   const s = parseStatus('{"every":3600,"random":true,"lines":"x.txt"}', "one\n\n two \nthree\nfour\nfive\nsix\n");
   const hours = (from: number) => Array.from({ length: 6 }, (_, i) => cardAt(s, (from + i) * 3_600_000)!.details!);
+  expect(parseStatus('{"lines":"x.txt","card":{"largeImage":"https://x/y.png","details":"no"}}', "one").show).toEqual([{ largeImage: "https://x/y.png", details: "one" }]);
+  for (const card of ['5', '[]', 'null', '{"colour":"red"}']) expect(() => parseStatus(`{"lines":"x.txt","card":${card}}`, "one")).toThrow();
   expect([...hours(0)].sort()).toEqual(["five", "four", "one", "six", "three", "two"]);
   expect(hours(0)).toEqual(hours(0));
   expect(new Set([0, 6, 12, 18].map((h) => hours(h).join())).size).toBeGreaterThan(1);
