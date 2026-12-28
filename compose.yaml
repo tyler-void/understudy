@@ -1,0 +1,30 @@
+# understudy on a server. Beside this file: .env with DISCORD_CLIENT_ID=<application id>, sdk/ (see the
+# Dockerfile), and config/status.json with what to show; it's read again when it changes.
+# The sign-in is kept in the volume. The first time, `docker compose logs` shows the code to enter.
+name: understudy
+
+services:
+  understudy:
+    build: .
+    image: understudy:local
+    container_name: understudy
+    restart: unless-stopped
+    init: true
+    environment:
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID in .env}
+    volumes:
+      - data:/app/data
+      - ./config:/app/config:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+
+volumes:
+  data:
