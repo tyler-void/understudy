@@ -22,7 +22,7 @@ export interface Card {
   largeText?: string;
   smallImage?: string;
   smallText?: string;
-  /** "now" (when this started) or an ISO date: Discord counts from it. */
+  /** "now" (when this started), "today" (the last midnight) or an ISO date: Discord counts from it. */
   start?: string;
 }
 export interface Status {
@@ -30,6 +30,8 @@ export interface Status {
   /** In a mixed order, each once before any comes again. */
   random: boolean;
   show: Card[];
+  /** Whose midnight, and whose {day} and {year} in the texts; this machine's without it. */
+  timeZone?: string;
 }
 const FIELDS = ["type", "details", "state", "largeImage", "largeText", "smallImage", "smallText", "start"] as const;
 
@@ -42,7 +44,7 @@ export function linesFile(name: unknown): string | null {
 
 /** `lines` is the text of the file named by "lines", when there is one. */
 export function parseStatus(text: string, lines: string | null = null): Status {
-  const raw = JSON.parse(text) as { every?: unknown; show?: unknown; random?: unknown; lines?: unknown; card?: unknown };
+  const raw = JSON.parse(text) as { every?: unknown; show?: unknown; random?: unknown; lines?: unknown; card?: unknown; timeZone?: unknown };
   linesFile(raw.lines);
   if (raw.card !== undefined && (typeof raw.card !== "object" || raw.card === null || Array.isArray(raw.card))) throw new Error('"card" must be a card');
   const show = raw.lines === undefined ? raw.show : (lines ?? "").split("\n").map((l) => l.trim()).filter(Boolean).map((details) => ({ ...(raw.card as Card | undefined), details }));
@@ -55,9 +57,17 @@ export function parseStatus(text: string, lines: string | null = null): Status {
       if (k.endsWith("Image") ? v.length > 256 : !["type", "start"].includes(k) && ([...v].length < 2 || [...v].length > 128)) throw new Error(`show[${i}].${k} must be ${k.endsWith("Image") ? "at most 256" : "2 to 128"} characters`);
     }
     if (c.type && !TYPES.includes(c.type as never)) throw new Error(`show[${i}].type must be ${TYPES.join(", ")}`);
-    if (typeof c.start === "string" && c.start !== "now" && Number.isNaN(Date.parse(c.start))) throw new Error(`show[${i}].start isn't a date`);
+    if (typeof c.start === "string" && c.start !== "now" && c.start !== "today" && Number.isNaN(Date.parse(c.start))) throw new Error(`show[${i}].start isn't a date`);
   });
-  return { every, random: raw.random === true, show: show as Card[] };
+  if (raw.timeZone !== undefined) {
+    try {
+      if (typeof raw.timeZone !== "string") throw new Error();
+      new Intl.DateTimeFormat("en", { timeZone: raw.timeZone });
+    } catch {
+      throw new Error('"timeZone" must be one like "Asia/Ho_Chi_Minh"');
+    }
+  }
+  return { every, random: raw.random === true, show: show as Card[], ...(raw.timeZone ? { timeZone: raw.timeZone as string } : {}) };
 }
 
 /** Which card is on at this moment. It depends on the clock alone, so a restart goes on with the same one. */
@@ -82,14 +92,30 @@ export function cardAt(s: Status, now: number): Card | undefined {
   return s.show[order[turn % n] as number];
 }
 
+/** The day of the year and the year at `now`, and when that day began, on the clocks of `timeZone`. */
+export function dayAt(now: number, timeZone?: string): { day: number; year: number; midnight: number } {
+  const clock = (ms: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+    return p as { year: number; month: number; day: number; hour: number; minute: number; second: number };
+  };
+  const c = clock(now);
+  let midnight = Math.floor(now / 1000) * 1000 - ((c.hour * 60 + c.minute) * 60 + c.second) * 1000;
+  // On a day the clocks change, that's an hour off.
+  const m = clock(midnight);
+  if (m.hour !== 0) midnight += (m.day === c.day ? -m.hour : 24 - m.hour) * 3_600_000;
+  return { day: Math.round((Date.UTC(c.year, c.month - 1, c.day) - Date.UTC(c.year, 0, 0)) / 86_400_000), year: c.year, midnight };
+}
+
 /** The connector's lines (native/presence.cpp) for one card; texts can't break out of their line, and fit Discord's 128. */
-export function linesFor(card: Card | undefined, startedAt: number): string[] {
+export function linesFor(card: Card | undefined, startedAt: number, now = Date.now(), timeZone?: string): string[] {
   if (!card) return ["clear"];
+  const today = dayAt(now, timeZone);
+  const filled = (s: string) => s.replaceAll("{day}", String(today.day)).replaceAll("{year}", String(today.year));
   return [
     ...FIELDS.flatMap((k) => {
       const v = card[k];
       if (!v) return [];
-      const text = k === "start" ? String(v === "now" ? startedAt : Date.parse(v)) : [...v.replace(/[\t\r\n]+/g, " ")].slice(0, k.endsWith("Image") ? 256 : 128).join("");
+      const text = k === "start" ? String(v === "now" ? startedAt : v === "today" ? today.midnight : Date.parse(v)) : [...(k.endsWith("Image") ? v : filled(v)).replace(/[\t\r\n]+/g, " ")].slice(0, k.endsWith("Image") ? 256 : 128).join("");
       return [`set\t${k}\t${text}`];
     }),
     "apply",
@@ -159,7 +185,7 @@ async function main(): Promise<void> {
   let sent = "";
   const show = () => {
     if (!ready) return;
-    const lines = linesFor(cardAt(status, Date.now()), startedAt);
+    const lines = linesFor(cardAt(status, Date.now()), startedAt, Date.now(), status.timeZone);
     if (lines.join("\n") !== sent) tell(...lines);
     sent = lines.join("\n");
   };

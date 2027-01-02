@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isOld, load, renew, save, signIn, SignInNeeded } from "../src/auth.ts";
 import { createKeeper } from "../src/keeper.ts";
-import { cardAt, linesFile, linesFor, parseStatus } from "../src/server.ts";
+import { cardAt, dayAt, linesFile, linesFor, parseStatus } from "../src/server.ts";
 
 let dir: string;
 beforeEach(async () => void (dir = await mkdtemp(join(tmpdir(), "understudy-"))));
@@ -57,6 +57,20 @@ test("the status file: checked, never faster than Discord allows, and texts stay
   expect(linesFor(undefined, 5)).toEqual(["clear"]);
   expect(linesFor({ details: "a\nclear\tb", start: "now" }, 5)).toEqual(["set\tdetails\ta clear b", "set\tstart\t5", "apply"]);
   expect(linesFor({ state: "ế".repeat(200) }, 5)[0]).toHaveLength(10 + 128);
+});
+
+test("the day of the year, and a clock that starts anew each midnight, where the person lives", () => {
+  const at = (s: string) => Date.parse(s);
+  const vn = "Asia/Ho_Chi_Minh";
+  expect(dayAt(at("2027-01-02T22:18:50+07:00"), vn)).toEqual({ day: 2, year: 2027, midnight: at("2027-01-02T00:00:00+07:00") });
+  expect(dayAt(at("2026-12-31T17:00:00Z"), vn)).toEqual({ day: 1, year: 2027, midnight: at("2027-01-01T00:00:00+07:00") });
+  expect(dayAt(at("2026-12-31T16:59:59Z"), vn).day).toBe(365);
+  expect(dayAt(at("2028-12-31T12:00:00+07:00"), vn).day).toBe(366);
+  expect(dayAt(at("2027-03-28T12:00:00+02:00"), "Europe/Paris").midnight).toBe(at("2027-03-28T00:00:00+01:00")); // the clocks went forward
+  expect(dayAt(at("2027-10-31T12:00:00+01:00"), "Europe/Paris").midnight).toBe(at("2027-10-31T00:00:00+02:00")); // and back
+  const s = parseStatus(`{"timeZone":"${vn}","lines":"x.txt","card":{"state":"day {day} of {year}","start":"today"}}`, "the dishes");
+  expect(linesFor(cardAt(s, 0), 5, at("2027-01-02T22:18:50+07:00"), s.timeZone)).toEqual(["set\tdetails\tthe dishes", "set\tstate\tday 2 of 2027", `set\tstart\t${at("2027-01-02T00:00:00+07:00")}`, "apply"]);
+  for (const zone of ['"Mars/Base"', "7"]) expect(() => parseStatus(`{"timeZone":${zone},"show":[]}`)).toThrow("timeZone");
 });
 
 test("a lines file is a .txt beside the status file, nothing else: never the kept sign-in", () => {
