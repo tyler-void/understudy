@@ -110,7 +110,7 @@ export function dayAt(now: number, timeZone?: string): { day: number; year: numb
 export function linesFor(card: Card | undefined, startedAt: number, now = Date.now(), timeZone?: string): string[] {
   if (!card) return ["clear"];
   const today = dayAt(now, timeZone);
-  const filled = (s: string) => s.replaceAll("{day}", String(today.day)).replaceAll("{year}", String(today.year));
+  const filled = (s: string) => s.replace(/\{day(?:\*(\d{1,3}))?\}/g, (_, times?: string) => String(today.day * Number(times ?? 1))).replaceAll("{year}", String(today.year));
   return [
     ...FIELDS.flatMap((k) => {
       const v = card[k];

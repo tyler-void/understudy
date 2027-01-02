@@ -70,6 +70,8 @@ test("the day of the year, and a clock that starts anew each midnight, where the
   expect(dayAt(at("2027-10-31T12:00:00+01:00"), "Europe/Paris").midnight).toBe(at("2027-10-31T00:00:00+02:00")); // and back
   const s = parseStatus(`{"timeZone":"${vn}","lines":"x.txt","card":{"state":"day {day} of {year}","start":"today"}}`, "the dishes");
   expect(linesFor(cardAt(s, 0), 5, at("2027-01-02T22:18:50+07:00"), s.timeZone)).toEqual(["set\tdetails\tthe dishes", "set\tstate\tday 2 of 2027", `set\tstart\t${at("2027-01-02T00:00:00+07:00")}`, "apply"]);
+  const june = at("2027-06-30T12:00:00+07:00");
+  expect(linesFor({ state: "day {day}: {day*3} mm, {day*0}, {day*}, {days}" }, 5, june, vn)[0]).toBe("set\tstate\tday 181: 543 mm, 0, {day*}, {days}");
   for (const zone of ['"Mars/Base"', "7"]) expect(() => parseStatus(`{"timeZone":${zone},"show":[]}`)).toThrow("timeZone");
 });
 
