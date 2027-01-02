@@ -30,7 +30,7 @@ To keep it running in the background, see `systemd/understudy.service`.
    { "every": 30, "show": [{ "details": "First line", "state": "Second line", "start": "now" }] }
    ```
 
-   Several cards take turns, `every` that many seconds (at least 15), in a mixed order with `"random": true`. For many one-liners, use a text file beside it, one a line: `{ "every": 3600, "random": true, "lines": "lines.txt", "card": { "largeImage": "https://…" } }`; what's in `card` goes with every line. A card can also have `type` (`playing`, `listening`, `watching`, `competing`) and the images from [Profile](#profile). An empty `show` shows nothing. The file is read again when it changes.
+   Several cards take turns, `every` that many seconds (at least 15), in a mixed order with `"random": true`. For many one-liners, use a text file beside it, one a line: `{ "every": 3600, "random": true, "lines": "lines.txt", "card": { "largeImage": "https://…" } }`; what's in `card` goes with every line. A card can also have `type` (`playing`, `listening`, `watching`, `competing`) and the images from [Profile](#profile). `"start": "today"` counts from the last midnight, and `{day}` and `{year}` in a text are the day of the year and the year ("day {day} of {year}"), `{day*3}` is three times the day, for something that grows by 3 a day, on the clocks of `"timeZone": "Asia/Ho_Chi_Minh"` beside `every`. An empty `show` shows nothing. The file is read again when it changes.
 4. `docker compose up -d --build`, then `docker compose logs`: enter the code at discord.com/activate. The sign-in is kept in the volume and renewed by itself. Run it in one place only: two copies would use up each other's sign-in.
 
 ## Profile
